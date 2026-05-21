@@ -39,20 +39,24 @@ mkdir -p /etc/nix
 printf 'experimental-features = nix-command flakes\n' >> /etc/nix/nix.conf
 systemctl restart nix-daemon
 
-nix-shell -p git
-
-mv /etc/nixos /etc/nixos.bak
-git clone <REPO_URL> /etc/nixos
+nix-shell -p git --run 'git clone <REPO_URL> /etc/nixos.new'
+mv /etc/nixos "/etc/nixos.bak.$(date +%Y%m%d-%H%M%S)"
+mv /etc/nixos.new /etc/nixos
 cd /etc/nixos
 
 nixos-generate-config --show-hardware-config > hosts/nixos/hardware-configuration.nix
 
-git add hosts/nixos/hardware-configuration.nix
-git commit -m "Add hardware configuration for nixos"
-
 nixos-rebuild switch --flake /etc/nixos#nixos
 passwd yongjun
 reboot
+```
+
+第一次 `nixos-rebuild` 会生成 `flake.lock`。重启后可以提交机器硬件配置和锁文件：
+
+```sh
+cd /etc/nixos
+git add hosts/nixos/hardware-configuration.nix flake.lock
+git commit -m "Add hardware configuration for nixos"
 ```
 
 如果你的用户名、主机名或架构不同，先改 `flake.nix` 里的 `username`、`hostname`、`system`，再执行 `nixos-rebuild`。
@@ -74,4 +78,3 @@ git commit -m "Update flake inputs"
 ```sh
 nixos-rebuild switch --rollback
 ```
-
